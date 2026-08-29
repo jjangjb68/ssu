@@ -1,0 +1,15 @@
+# Build outputs
+build/
+build_release/
+
+# Bundled local toolchain
+tools/
+
+# Generated simulation artifacts
+output/*
+!output/*.md
+
+# Editor and OS noise
+.vscode/
+.DS_Store
+Thumbs.db

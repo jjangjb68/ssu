@@ -1,0 +1,1397 @@
+schema_version: "3.1"
+metadata_status: "case-matrix-ready; weight-calibrated evaluation specification"
+
+project:
+  project_id: "IITM-DRS"
+  title_ko: "긴급 장애 작업을 고려한 통합 IT 유지보수 동적 재스케줄링"
+  title_en: "Dynamic Rescheduling for Integrated IT Maintenance with Emergency Failure Tasks"
+  dissertation_chapter: 5
+  version: "0.6.1"
+  created_date: "2026-08-26"
+  revised_date: "2026-08-29"
+  language: "ko"
+  purpose: >-
+    제5장 모의실험의 입력자료 생성, 비교 알고리즘 실행, 운영조건 변화 분석,
+    구성요소 제거실험, 결과 검증 및 통계 요약을 재현 가능하게 관리한다.
+    최종 평가는 최대 300회까지 수행하며 50·100·150·200·250·300회에서
+    누적 평균과 95% 신뢰구간의 수렴성을 점검한다.
+
+  canonical_metadata_file: metadata/experiment_metadata.yaml
+  document_sections:
+    experiment_data: '5.2'
+    implementation: '5.3'
+    scenario_definition: '5.4'
+    comparison_and_metrics: '5.5'
+    validation: '5.6'
+    baseline_results: '5.7'
+    operating_condition_analysis: '5.8'
+    ablation_analysis: '5.9'
+metadata_governance:
+  source_of_truth: This YAML file is the single source of truth for instance generation and evaluation.
+  lifecycle_stage: evaluation_ready
+  parameter_lock_state: locked
+  lock_trigger: Set weight_selection.status to locked_for_evaluation after the v0.6 50-replication calibration.
+  change_control: After evaluation data generation begins, any change to seeds, base parameters, scenario 
+    overrides, costs, algorithm rules, weights, metrics, or validation rules requires a new metadata version 
+    and complete regeneration of affected results.
+  immutable_after_weight_lock:
+    - reproducibility.master_seed
+    - reproducibility.analysis_checkpoints
+    - horizon
+    - base_parameters
+    - cost_parameters
+    - algorithm_defaults
+    - algorithm_parameters
+    - weight_selection.current_profile
+    - scenarios
+    - metrics
+    - statistical_analysis.precision_targets
+  required_provenance_hashes:
+    - config_sha256
+    - source_sha256
+    - instance_sha256
+    - algorithm_config_sha256
+  result_reuse_rule: Reuse SUCCESS results only when all required hashes match.
+  data_retention_rule: Keep raw inputs, run manifests, metrics, validation reports, checkpoint summaries, and 
+    failed-run schedules.
+experiment_design:
+  design_type: controlled Monte Carlo simulation with common random numbers and paired comparisons
+  scenario_definition_section: '5.4'
+  scenario_family_count: 9
+  scenario_count_total: 26
+  scenario_count_full_algorithm_comparison: 19
+  scenario_count_ablation: 6
+  scenario_count_activation: 1
+  default_algorithm_count: 5
+  unique_instance_seed_group_count: 18
+  evaluation_runs_per_replication: 104
+  case_matrix_files:
+    design_factor_catalog: design_factor_catalog.csv
+    simulation_case_plan: simulation_case_plan.csv
+    minimum_large_dataset_replications: 100
+    minimum_large_dataset_algorithm_runs: 10000
+    interpretation: >-
+      The 26 scenario rows are prespecified operating-condition vectors.
+      Replication seeds expand them into simulation cases, and applied algorithm
+      configurations expand each case into run-level observations. Therefore,
+      100 replications produce 10,400 algorithm runs under the locked v0.6.1
+      evaluation contract.
+  calibration:
+    scenario_count: 4
+    weight_profile_count: 3
+    replications_per_profile: 50
+    algorithm: PROPOSED
+    algorithm_run_count: 600
+    unique_random_instance_count: 200
+  evaluation_checkpoint_counts:
+    50:
+      scenario_instance_directories: 1300
+      unique_random_instances: 900
+      algorithm_runs: 5200
+    100:
+      scenario_instance_directories: 2600
+      unique_random_instances: 1800
+      algorithm_runs: 10400
+    150:
+      scenario_instance_directories: 3900
+      unique_random_instances: 2700
+      algorithm_runs: 15600
+    200:
+      scenario_instance_directories: 5200
+      unique_random_instances: 3600
+      algorithm_runs: 20800
+    250:
+      scenario_instance_directories: 6500
+      unique_random_instances: 4500
+      algorithm_runs: 26000
+    300:
+      scenario_instance_directories: 7800
+      unique_random_instances: 5400
+      algorithm_runs: 31200
+  design_principles:
+    - Change one primary operating factor at a time, except in the integrated scale scenarios.
+    - Hold non-target parameters at BASE values within each operating-condition family.
+    - Use identical instances across competing algorithms within each scenario and replication.
+    - Use BASE raw inputs for ablation scenarios and change only the designated algorithm component.
+    - Use identical raw inputs for suitability-threshold scenarios and change only the qualification 
+      threshold.
+    - Treat security clearance and partner affiliation as hard feasibility conditions, not weighted criteria.
+    - Separate the 50-replication weight calibration seed from the final evaluation seed.
+    - Treat the activation scenario as component-path verification and exclude it from primary performance aggregates.
+experimental_phases:
+  CALIBRATION:
+    status: complete
+    purpose: Re-select and lock one emergency-candidate weight profile under the v0.6 algorithm contract.
+    master_seed: 20260825
+    replications: 50
+    scenarios:
+      - BASE
+      - EMERGENCY_HIGH
+      - CAPACITY_TIGHT
+      - SUITABILITY_LOW
+    weight_profiles:
+      - RESPONSE_FOCUSED
+      - BALANCED
+      - SUITABILITY_FOCUSED
+    algorithm: PROPOSED
+    selection_constraints:
+      - qualification_violation_count = 0
+      - unserved_emergency_count = 0
+    selection_evidence:
+      - total_cost
+      - emergency_sla_compliance_ratio
+      - emergency_mean_response_hours
+      - mean_assigned_suitability
+      - schedule_change_ratio
+    output_root_recommendation: outputs_calibration/{weight_profile}
+  EVALUATION:
+    status: ready_for_evaluation
+    purpose: Evaluate algorithms, operating-condition robustness, and component contributions.
+    master_seed: 20260826
+    maximum_replications: 300
+    cumulative_checkpoints:
+      - 50
+      - 100
+      - 150
+      - 200
+      - 250
+      - 300
+    minimum_final_replications: 200
+    output_root_recommendation: outputs_evaluation
+reproducibility:
+  master_seed: 20260826
+  repetitions: 300
+  analysis_checkpoints: [50, 100, 150, 200, 250, 300]
+  seed_method: "SHA-256(master_seed|instance_seed_group|replication) 앞 8바이트를 정수화"
+  paired_design:
+    enabled: true
+    description: >-
+      동일한 instance_seed_group과 반복번호는 동일한 기초 난수를 사용한다.
+      동일 시나리오의 비교 알고리즘은 동일한 입력 인스턴스를 사용하고,
+      구성요소 제거실험은 BASE와 동일한 입력자료를 사용하여 대응표본 비교를 수행한다.
+  time_unit: "hour"
+  distance_unit: "km"
+  cost_unit: "normalized monetary unit"
+  probability_unit: "0-1"
+  ratio_unit: "0-1"
+  timezone: "Asia/Seoul"
+
+  random_generator: NumPy Generator (PCG64 default)
+  common_random_number_keys:
+    - scenario_id + replication for within-scenario algorithm comparison
+    - instance_seed_group + replication for cross-scenario paired comparison
+  expected_counts_at_300:
+    scenario_instance_directories: 7800
+    unique_random_instances: 5400
+    algorithm_runs: 31200
+  seed_independence_note: Calibration and evaluation use different master seeds. Replications within a phase 
+    are independent; common random numbers are intentionally reused only for specified paired comparisons.
+statistical_analysis:
+  confidence_level: 0.95
+  confidence_interval: "Student t interval over independent replications"
+  cumulative_checkpoint_analysis: true
+  minimum_checkpoint_for_final_decision: 200
+  consecutive_precision_passes_required: 2
+  fallback_final_repetitions: 300
+  stopping_rule: >-
+    최종 반복횟수는 최소 200회로 한다. 주요 지표가 사전 설정한 신뢰구간 반폭 기준을
+    연속 두 체크포인트에서 충족하고 두 번째 체크포인트가 200회 이상이면 해당 구간을
+    권고 반복횟수로 채택한다. 따라서 150·200회 연속 충족 시 200회, 200·250회 연속
+    충족 시 250회, 250·300회 연속 충족 시 300회를 선택하며 끝까지 충족하지 못해도
+    최종 결과는 300회를 사용한다.
+  precision_targets:
+    total_cost:
+      scale: "relative"
+      half_width_threshold: 0.03
+    emergency_mean_response_hours:
+      scale: "relative"
+      half_width_threshold: 0.05
+    emergency_sla_compliance_ratio:
+      scale: "absolute"
+      half_width_threshold: 0.03
+    schedule_change_ratio:
+      scale: "absolute"
+      half_width_threshold: 0.03
+  computation_time_analysis:
+    include_in_stopping_rule: false
+    required_workers: 1
+    record_wall_clock: true
+    record_cpu_time: true
+
+  checkpoint_interpretation: The 50, 100, 150, 200, 250, and 300 results are cumulative prefixes of the same 
+    300 independent replications, not six independent experiments.
+  reported_statistics:
+    - n
+    - mean
+    - standard_deviation
+    - median
+    - first_quartile
+    - third_quartile
+    - minimum
+    - maximum
+    - student_t_95_percent_confidence_interval
+    - confidence_interval_half_width
+    - relative_half_width_when_defined
+  paired_comparisons:
+    within_scenario_algorithms: Pair by scenario_id and replication.
+    ablation_vs_proposed: Pair ABL_* with BASE/PROPOSED by instance_seed_group and replication.
+    suitability_thresholds: Pair LOW, MEDIUM, and HIGH by instance_seed_group and replication.
+    reported_effects:
+      - paired_absolute_difference
+      - paired_relative_difference
+      - 95_percent_t_interval
+  optional_distribution_diagnostics:
+    - histogram_or_density_of_paired_differences
+    - normal_qq_plot_of_paired_differences
+    - wilcoxon_signed_rank_sensitivity_check_when_strongly_skewed
+  multiple_comparison_policy: Primary conclusions are based on prespecified contrasts. If many post-hoc 
+    pairwise tests are added, report Holm-adjusted p-values separately from confidence-interval estimation.
+execution:
+  experiment_phase: "evaluation"
+  default_output_root: "outputs"
+  default_algorithms:
+    - STATIC
+    - MYOPIC
+    - PARTIAL_RS
+    - FULL_RS
+    - PROPOSED
+  exact_method:
+    algorithm_id: "EXACT_SMALL"
+    enabled: false
+    status: "adapter reserved"
+    reason: >-
+      제3장 최종 수리모형의 목적함수와 제약식을 MILP/CP-SAT에 그대로 연결한 뒤
+      소규모 인스턴스에만 적용한다. 현재 스크립트는 정확해법 수치를 임의 생성하지 않는다.
+  parallel_workers: 1
+  fail_fast: false
+  stale_result_policy: "rerun_when_hash_differs"
+  save_detailed_schedule:
+    mode: "checkpoint_sample_and_failure"
+    sample_replications: [1, 50, 100, 150, 200, 250, 300]
+    save_on_validation_failure: true
+  floating_tolerance: 1.0e-8
+
+  evaluation_gate: weight_selection.status must equal locked_for_evaluation
+  parallel_execution_policy:
+    quality_and_cost_metrics: parallel execution allowed
+    computation_time_comparison: run separately with workers=1 on a fixed machine
+horizon:
+  planning_days: 30
+  planning_start_weekday: 0  # Monday=0
+  regular_working_weekdays: [0, 1, 2, 3, 4]
+  day_start_hour: 9
+  regular_day_end_hour: 18
+  break_start_hour: 12
+  break_end_hour: 13
+  standard_daily_hours: 8
+  night_start_hour: 22
+  night_end_hour: 6
+  night_cost_is_additive_to_overtime: true
+  freeze_window_hours: 4
+  rolling_horizon_event: "emergency_arrival"
+
+instance_generation:
+  maximum_technician_resamples: 100
+  reject_infeasible_instance: true
+  mutate_generated_skill_or_security_for_coverage: false
+  minimum_qualified_internal_per_regular_job: 1
+  minimum_hard_feasible_per_emergency_job: 1
+
+base_parameters:
+  n_customers: 20
+  min_products_per_customer: 1
+  max_products_per_customer: 3
+  n_internal_technicians: 10
+  n_external_technicians: 3
+  n_partners: 4
+  n_skill_dimensions: 6
+  n_regular_jobs: 150
+  emergency_rate_per_day: 1.50
+  region_side_km: 50.0
+  travel_speed_kmph: 40.0
+  travel_time_noise_ratio: 0.10
+  product_primary_partner_probability: 0.65
+  required_skill_activation_probability: 0.55
+  required_skill_min: 0.20
+  required_skill_max: 0.95
+  regular_duration_choices_hours: [4.0, 8.0, 16.0]
+  regular_duration_probabilities: [0.45, 0.45, 0.10]
+  emergency_duration_min_hours: 2.0
+  emergency_duration_max_hours: 6.0
+  regular_window_min_working_days: 3
+  regular_window_max_working_days: 8
+  minimum_suitability_score: 0.60
+  coverage_minimum_suitability_score: 0.65
+  specialist_skill_count_internal: 2
+  specialist_skill_count_external: 2
+  specialist_skill_floor: 0.75
+  internal_skill_beta_alpha: 3.5
+  internal_skill_beta_beta: 2.2
+  external_skill_beta_alpha: 3.2
+  external_skill_beta_beta: 2.4
+  customer_security_level_max: 3
+  technician_security_level_max: 3
+  emergency_priority_probabilities:
+    P1: 0.20
+    P2: 0.50
+    P3: 0.30
+  response_sla_hours_by_priority:
+    P1: 2.0
+    P2: 4.0
+    P3: 8.0
+  restart_setup_hours: 0.50
+  external_activation_limit_per_event: 1
+
+  emergency_arrival_process: homogeneous_poisson_process
+  emergency_duration_distribution: continuous_uniform
+  regular_duration_distribution: discrete_empirical
+  customer_location_distribution: uniform_square
+  travel_noise_distribution: max(0.65, Normal(1.0, travel_time_noise_ratio))
+  expected_emergency_jobs_base: 45.0
+technical_suitability_definition:
+  notation: alpha_{p,w}
+  range: '[0,1]'
+  formula_ko: 활성화된 기술역량 차원별로 요구수준 대비 보유수준의 충족비율을 1에서 절단한 후 요구수준으로 가중평균한다.
+  hard_feasibility:
+    security_rule: technician_security_clearance >= required_security_level
+    affiliation_rule: Internal technicians pass; external technicians require g_{b,w}=1 for the product 
+      partner.
+    hard_feasible: security_match AND affiliation_match
+  qualification_rule: qualified = hard_feasible AND technical_suitability >= minimum_suitability_score
+  base_threshold: 0.6
+  threshold_sensitivity_levels:
+    - 0.55
+    - 0.6
+    - 0.65
+  legacy_field_rule: composite_suitability is retained for compatibility and equals technical_suitability.
+decision_score_normalization:
+  method: candidate-set min-max normalization
+  range: '[0,1]'
+  zero_range_rule: When all candidate values are equal, the normalized column is set to 0.
+  weight_normalization: Nonnegative weights are divided by their sum before scoring.
+  orientation: All score components are expressed as losses; lower weighted score is preferred.
+  emergency_candidate_components:
+    response: response delay divided by SLA hours
+    suitability: 1 - technical_suitability
+    incremental_cost: travel, labor, and activation cost increment
+    disruption: active or frozen regular-work impact
+  scope_selection_components:
+    total_cost: decision objective after the candidate reschedule
+    emergency_response: response delay divided by SLA hours
+    disruption: ratio of changed unfrozen regular and holdover tasks
+cost_parameters:
+  travel_per_km: 1.00
+  regular_tardiness_per_hour: 12.00
+  emergency_response_tardiness_per_hour:
+    P1: 150.00
+    P2: 80.00
+    P3: 40.00
+  overtime_per_hour_internal: 20.00
+  overtime_per_hour_external: 35.00
+  night_per_hour_internal: 30.00
+  night_per_hour_external: 50.00
+  external_activation_fixed: 180.00
+  schedule_start_change_fixed: 25.00
+  technician_reassignment_fixed: 45.00
+  interruption_fixed: 90.00
+  holdover_per_hour: 18.00
+  qualification_violation: 1000000.00
+  unserved_emergency: 1000000.00
+
+  status: provisional_normalized_costs_to_be_locked_before_evaluation
+  sensitivity_factors:
+    - 0.75
+    - 1.0
+    - 1.25
+  sensitivity_groups:
+    - emergency_response_tardiness_per_hour
+    - schedule_start_change_fixed_and_technician_reassignment_fixed
+    - interruption_fixed_and_holdover_per_hour
+    - external_activation_fixed
+initial_schedule_parameters:
+  use_suitability_filter: true
+  regular_assignment_weights:
+    travel: 0.25
+    tardiness: 0.40
+    suitability: 0.25
+    completion: 0.10
+
+algorithm_defaults:
+  emergency_candidate_weights:
+    response: 0.45
+    suitability: 0.30
+    incremental_cost: 0.15
+    disruption: 0.10
+  rescheduling_assignment_weights:
+    travel: 0.10
+    tardiness: 0.35
+    stability: 0.25
+    suitability: 0.20
+    completion: 0.10
+  urgency_weights:
+    priority: 0.70
+    sla_risk: 0.30
+  scope_selection_weights:
+    total_cost: 0.55
+    emergency_response: 0.30
+    disruption: 0.15
+  full_reschedule_urgency_threshold: 0.62
+  full_reschedule_disruption_threshold: 0.25
+  full_selection_tolerance_ratio: 0.005
+  local_search_iterations: 40
+  local_search_operators:
+    - technician_reassignment
+    - job_sequence_change
+    - emergency_insertion_position_change
+    - residual_restart_position_adjustment
+    - initial_schedule_regeneration
+
+algorithm_parameters:
+  STATIC:
+    allow_regular_shift: false
+    allow_technician_reassignment: false
+    allow_interruption: false
+    allow_external: true
+    candidate_limit: 9999
+    use_suitability_priority: true
+    use_stability_cost: false
+    use_local_search: false
+    rescheduling_scope: "none"
+  MYOPIC:
+    allow_regular_shift: false
+    allow_technician_reassignment: false
+    allow_interruption: false
+    allow_external: true
+    candidate_limit: 9999
+    use_suitability_priority: true
+    use_stability_cost: false
+    use_local_search: false
+    rescheduling_scope: "none"
+  PARTIAL_RS:
+    allow_regular_shift: true
+    allow_technician_reassignment: false
+    allow_interruption: true
+    allow_external: true
+    candidate_limit: 5
+    use_suitability_priority: true
+    use_stability_cost: true
+    use_local_search: false
+    rescheduling_scope: "selected_technician"
+  FULL_RS:
+    allow_regular_shift: true
+    allow_technician_reassignment: true
+    allow_interruption: true
+    allow_external: true
+    candidate_limit: 9999
+    use_suitability_priority: true
+    use_stability_cost: true
+    use_local_search: false
+    rescheduling_scope: "all_unfrozen"
+  PROPOSED:
+    allow_regular_shift: true
+    allow_technician_reassignment: true
+    allow_interruption: true
+    allow_external: true
+    candidate_limit: 8
+    use_suitability_priority: true
+    use_stability_cost: true
+    use_local_search: true
+    rescheduling_scope: "adaptive_partial_or_full"
+
+weight_selection:
+  current_profile: "RESPONSE_FOCUSED"
+  status: "locked_for_evaluation"
+  calibration_repetitions: 50
+  calibration_master_seed: 20260825
+  calibration_scenarios: [BASE, EMERGENCY_HIGH, CAPACITY_TIGHT, SUITABILITY_LOW]
+  lock_before_evaluation: true
+  prohibit_retuning_after_evaluation: true
+  selection_principle: >-
+    별도 난수 시드의 50회 보정실험에서 필수조건 위반과 미처리 긴급장애가 0인지 먼저 확인하고,
+    SLA 준수율·평균 기술자 적합성·일정 변경률을 함께 검토하여 하나의 프로파일을 선택한다.
+    선택 후 가중치를 고정하고 평가용 50·100·150·200·250·300회 자료를 생성한다.
+
+# 기준 가중치는 v0.6 50회 보정실험 후 최종평가용으로 고정되었다.
+  current_profile_meaning: selected by v0.6 50-replication calibration
+  selected_profile_after_calibration: "RESPONSE_FOCUSED"
+  selection_evidence_file: output/calibration/calibration_selection_candidates.csv
+  selection_decision: >-
+    모든 프로파일이 필수조건 위반 0건과 미처리 긴급장애 0건을 만족하였다.
+    RESPONSE_FOCUSED는 전체 평균비용, SLA 준수율, 평균 응답시간에서 가장 우수하고
+    평균 적합성 차이는 작았으므로 최종평가용 프로파일로 선택하였다.
+  evaluation_gate: status must be locked_for_evaluation and selected_profile_after_calibration must be set
+weight_calibration_profiles:
+  RESPONSE_FOCUSED:
+    emergency_candidate_weights:
+      response: 0.60
+      suitability: 0.20
+      incremental_cost: 0.10
+      disruption: 0.10
+  BALANCED:
+    emergency_candidate_weights:
+      response: 0.45
+      suitability: 0.30
+      incremental_cost: 0.15
+      disruption: 0.10
+  SUITABILITY_FOCUSED:
+    emergency_candidate_weights:
+      response: 0.35
+      suitability: 0.40
+      incremental_cost: 0.15
+      disruption: 0.10
+
+# scenario_id별 입력조건(overrides)과 제안 알고리즘 구성(run_overrides)을 분리한다.
+# ABL_*은 BASE와 같은 instance_seed_group을 사용하므로 반복번호별 입력자료가 동일하다.
+scenario_family_definitions:
+  baseline:
+    scenario_count: 1
+    objective_ko: 모든 비교의 공통 기준 운영조건을 정의한다.
+    primary_reference: BASE
+  scale:
+    scenario_count: 3
+    objective_ko: 문제규모 증가가 해 품질과 계산시간에 미치는 영향을 분석한다.
+    changed_factors:
+      - n_customers
+      - n_regular_jobs
+      - n_internal_technicians
+      - n_external_technicians
+      - emergency_rate_per_day
+      - region_side_km
+    control_note: 기술자 1인당 정기점검 수와 기술자당 긴급장애 도착률을 대체로 유지한다.
+  emergency_load:
+    scenario_count: 3
+    objective_ko: 긴급장애 발생빈도가 대응성과와 기존 일정 교란에 미치는 영향을 분석한다.
+    changed_factors:
+      - emergency_rate_per_day
+    reference_level: EMERGENCY_MEDIUM
+  technician_capacity:
+    scenario_count: 3
+    objective_ko: 동일 작업량에서 기술자 가용용량 변화의 영향을 분석한다.
+    changed_factors:
+      - n_internal_technicians
+      - n_external_technicians
+    reference_level: CAPACITY_BALANCED
+  travel_environment:
+    scenario_count: 3
+    objective_ko: 고객사 공간분포와 이동부담이 기술자 선택 및 재스케줄링에 미치는 영향을 분석한다.
+    changed_factors:
+      - region_side_km
+    reference_level: TRAVEL_NORMAL
+  suitability_environment:
+    scenario_count: 3
+    objective_ko: 적합성 기준을 고정하고 기술자 기술역량 분포 변화의 순수효과를 분석한다.
+    changed_factors:
+      - internal_skill_beta_alpha
+      - internal_skill_beta_beta
+      - external_skill_beta_alpha
+      - external_skill_beta_beta
+    fixed_factor: minimum_suitability_score = 0.60
+    reference_level: SUITABILITY_MEDIUM
+  suitability_threshold:
+    scenario_count: 3
+    objective_ko: 동일 원자료에서 최소 기술자 적합성 판정기준의 효과를 분석한다.
+    changed_factors:
+      - minimum_suitability_score
+    common_random_number_group: SUITABILITY_THRESHOLD
+    reference_level: SUITABILITY_THRESHOLD_MEDIUM
+  activation:
+    scenario_count: 1
+    objective_ko: 부분 재스케줄링 분기의 실제 활성화와 제거 효과를 검증한다.
+    changed_factors:
+      - deterministic emergency conflict injection
+      - applied algorithm subset
+    common_random_number_group: PARTIAL_ACTIVATION_STRESS
+    reference_result: PROPOSED
+    aggregate_policy: Exclude from primary performance aggregates and report separately as component-path evidence.
+  ablation:
+    scenario_count: 6
+    objective_ko: BASE 원자료에서 제안 알고리즘의 구성요소별 순수 기여도를 분석한다.
+    changed_factors:
+      - PROPOSED run_overrides only
+    common_random_number_group: BASE
+    reference_result: BASE / PROPOSED
+scenario_relationships:
+  within_scenario_algorithm_pairing:
+    key:
+      - scenario_id
+      - replication
+    scope: 19 non-ablation scenarios
+  ablation_pairing:
+    key:
+      - instance_seed_group=BASE
+      - replication
+    reference: BASE/PROPOSED
+    raw_input_identity_required: true
+  suitability_threshold_pairing:
+    key:
+      - instance_seed_group=SUITABILITY_THRESHOLD
+      - replication
+    reference: SUITABILITY_THRESHOLD_MEDIUM
+    raw_input_identity_required_except:
+      - qualified flag in technician_suitability.csv
+  activation_pairing:
+    key:
+      - scenario_id=PARTIAL_ACTIVATION_STRESS
+      - replication
+    compared_configs: [PARTIAL_RS, ABL_NO_PARTIAL, PROPOSED]
+    primary_aggregate_inclusion: false
+  scale_medium_note: SCALE_MEDIUM has BASE-equivalent parameter levels but uses an independent seed group so 
+    that it serves as the central level of the scale family without duplicating BASE observations.
+scenarios:
+  BASE:
+    family: "baseline"
+    chapter_section: "5.7"
+    label_ko: "기준 시나리오"
+    instance_seed_group: "BASE"
+    overrides: {}
+    run_overrides: {}
+    definition_section: '5.4'
+    analysis_section: "5.7"
+    design_role: reference
+    comparison_reference:
+    changed_factors_ko: []
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 모든 비교의 공통 기준 운영조건과 기준 성과를 산출한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - STATIC
+      - MYOPIC
+      - PARTIAL_RS
+      - FULL_RS
+      - PROPOSED
+    paired_comparison: false
+
+  SCALE_SMALL:
+    family: "scale"
+    chapter_section: "5.7"
+    label_ko: "소규모"
+    instance_seed_group: "SCALE_SMALL"
+    overrides:
+      n_customers: 10
+      n_internal_technicians: 5
+      n_external_technicians: 2
+      n_regular_jobs: 75
+      emergency_rate_per_day: 0.75
+      region_side_km: 35.0
+    run_overrides: {}
+    definition_section: '5.4'
+    analysis_section: "5.7"
+    design_role: treatment
+    comparison_reference: SCALE_MEDIUM
+    changed_factors_ko:
+      - 고객사 수
+      - 정기점검 수
+      - 내부·외부 기술자 수
+      - 긴급장애 발생률
+      - 배치영역
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 소규모 문제에서 해 품질과 계산시간을 확인한다.
+    expected_emergency_jobs: 22.5
+    applied_algorithms:
+      - STATIC
+      - MYOPIC
+      - PARTIAL_RS
+      - FULL_RS
+      - PROPOSED
+    paired_comparison: false
+  SCALE_MEDIUM:
+    family: "scale"
+    chapter_section: "5.7"
+    label_ko: "중규모"
+    instance_seed_group: "SCALE_MEDIUM"
+    overrides: {}
+    run_overrides: {}
+    definition_section: '5.4'
+    analysis_section: "5.7"
+    design_role: family_reference
+    comparison_reference: BASE(parameter-equivalent; independent seed group)
+    changed_factors_ko: []
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 규모 실험군의 중앙수준을 제공한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - STATIC
+      - MYOPIC
+      - PARTIAL_RS
+      - FULL_RS
+      - PROPOSED
+    paired_comparison: false
+  SCALE_LARGE:
+    family: "scale"
+    chapter_section: "5.7"
+    label_ko: "대규모"
+    instance_seed_group: "SCALE_LARGE"
+    overrides:
+      n_customers: 40
+      n_internal_technicians: 20
+      n_external_technicians: 6
+      n_regular_jobs: 300
+      emergency_rate_per_day: 3.00
+      region_side_km: 75.0
+    run_overrides: {}
+    definition_section: '5.4'
+    analysis_section: "5.7"
+    design_role: treatment
+    comparison_reference: SCALE_MEDIUM
+    changed_factors_ko:
+      - 고객사 수
+      - 정기점검 수
+      - 내부·외부 기술자 수
+      - 긴급장애 발생률
+      - 배치영역
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 대규모 문제에서 계산확장성과 해 품질 변화를 분석한다.
+    expected_emergency_jobs: 90.0
+    applied_algorithms:
+      - STATIC
+      - MYOPIC
+      - PARTIAL_RS
+      - FULL_RS
+      - PROPOSED
+    paired_comparison: false
+
+  EMERGENCY_LOW:
+    family: "emergency_load"
+    chapter_section: "5.8"
+    label_ko: "긴급장애 저빈도"
+    instance_seed_group: "EMERGENCY_LOW"
+    overrides:
+      emergency_rate_per_day: 0.60
+    run_overrides: {}
+    definition_section: '5.4'
+    analysis_section: "5.8"
+    design_role: treatment
+    comparison_reference: EMERGENCY_MEDIUM
+    changed_factors_ko:
+      - 긴급장애 발생률
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 저빈도 긴급장애 환경의 성과를 분석한다.
+    expected_emergency_jobs: 18.0
+    applied_algorithms:
+      - STATIC
+      - MYOPIC
+      - PARTIAL_RS
+      - FULL_RS
+      - PROPOSED
+    paired_comparison: false
+  EMERGENCY_MEDIUM:
+    family: "emergency_load"
+    chapter_section: "5.8"
+    label_ko: "긴급장애 중빈도"
+    instance_seed_group: "EMERGENCY_MEDIUM"
+    overrides:
+      emergency_rate_per_day: 1.50
+    run_overrides: {}
+    definition_section: '5.4'
+    analysis_section: "5.8"
+    design_role: family_reference
+    comparison_reference: BASE(parameter-equivalent; independent seed group)
+    changed_factors_ko: []
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 긴급장애 빈도 실험군의 기준수준을 제공한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - STATIC
+      - MYOPIC
+      - PARTIAL_RS
+      - FULL_RS
+      - PROPOSED
+    paired_comparison: false
+  EMERGENCY_HIGH:
+    family: "emergency_load"
+    chapter_section: "5.8"
+    label_ko: "긴급장애 고빈도"
+    instance_seed_group: "EMERGENCY_HIGH"
+    overrides:
+      emergency_rate_per_day: 3.00
+    run_overrides: {}
+    definition_section: '5.4'
+    analysis_section: "5.8"
+    design_role: treatment
+    comparison_reference: EMERGENCY_MEDIUM
+    changed_factors_ko:
+      - 긴급장애 발생률
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 고빈도 긴급장애 환경에서 동적 재스케줄링 효과를 분석한다.
+    expected_emergency_jobs: 90.0
+    applied_algorithms:
+      - STATIC
+      - MYOPIC
+      - PARTIAL_RS
+      - FULL_RS
+      - PROPOSED
+    paired_comparison: false
+
+  CAPACITY_TIGHT:
+    family: "technician_capacity"
+    chapter_section: "5.8"
+    label_ko: "기술자 용량 부족"
+    instance_seed_group: "CAPACITY_TIGHT"
+    overrides:
+      n_internal_technicians: 8
+      n_external_technicians: 2
+    run_overrides: {}
+    definition_section: '5.4'
+    analysis_section: "5.8"
+    design_role: treatment
+    comparison_reference: CAPACITY_BALANCED
+    changed_factors_ko:
+      - 내부 기술자 수
+      - 외부 기술자 수
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 기술자 용량 부족환경의 대응성과와 일정교란을 분석한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - STATIC
+      - MYOPIC
+      - PARTIAL_RS
+      - FULL_RS
+      - PROPOSED
+    paired_comparison: false
+  CAPACITY_BALANCED:
+    family: "technician_capacity"
+    chapter_section: "5.8"
+    label_ko: "기술자 용량 균형"
+    instance_seed_group: "CAPACITY_BALANCED"
+    overrides: {}
+    run_overrides: {}
+    definition_section: '5.4'
+    analysis_section: "5.8"
+    design_role: family_reference
+    comparison_reference: BASE(parameter-equivalent; independent seed group)
+    changed_factors_ko: []
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 기술자 용량 실험군의 기준수준을 제공한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - STATIC
+      - MYOPIC
+      - PARTIAL_RS
+      - FULL_RS
+      - PROPOSED
+    paired_comparison: false
+  CAPACITY_AMPLE:
+    family: "technician_capacity"
+    chapter_section: "5.8"
+    label_ko: "기술자 용량 여유"
+    instance_seed_group: "CAPACITY_AMPLE"
+    overrides:
+      n_internal_technicians: 14
+      n_external_technicians: 4
+    run_overrides: {}
+    definition_section: '5.4'
+    analysis_section: "5.8"
+    design_role: treatment
+    comparison_reference: CAPACITY_BALANCED
+    changed_factors_ko:
+      - 내부 기술자 수
+      - 외부 기술자 수
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 기술자 용량 여유환경에서 재스케줄링 필요성 변화를 분석한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - STATIC
+      - MYOPIC
+      - PARTIAL_RS
+      - FULL_RS
+      - PROPOSED
+    paired_comparison: false
+
+  TRAVEL_COMPACT:
+    family: "travel_environment"
+    chapter_section: "5.8"
+    label_ko: "고객사 밀집"
+    instance_seed_group: "TRAVEL_COMPACT"
+    overrides:
+      region_side_km: 20.0
+    run_overrides: {}
+    definition_section: '5.4'
+    analysis_section: "5.8"
+    design_role: treatment
+    comparison_reference: TRAVEL_NORMAL
+    changed_factors_ko:
+      - 고객사 배치영역
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 고객사 밀집환경에서 이동부담 감소효과를 분석한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - STATIC
+      - MYOPIC
+      - PARTIAL_RS
+      - FULL_RS
+      - PROPOSED
+    paired_comparison: false
+  TRAVEL_NORMAL:
+    family: "travel_environment"
+    chapter_section: "5.8"
+    label_ko: "고객사 보통 분포"
+    instance_seed_group: "TRAVEL_NORMAL"
+    overrides:
+      region_side_km: 50.0
+    run_overrides: {}
+    definition_section: '5.4'
+    analysis_section: "5.8"
+    design_role: family_reference
+    comparison_reference: BASE(parameter-equivalent; independent seed group)
+    changed_factors_ko: []
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 이동환경 실험군의 기준수준을 제공한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - STATIC
+      - MYOPIC
+      - PARTIAL_RS
+      - FULL_RS
+      - PROPOSED
+    paired_comparison: false
+  TRAVEL_DISPERSED:
+    family: "travel_environment"
+    chapter_section: "5.8"
+    label_ko: "고객사 분산"
+    instance_seed_group: "TRAVEL_DISPERSED"
+    overrides:
+      region_side_km: 90.0
+    run_overrides: {}
+    definition_section: '5.4'
+    analysis_section: "5.8"
+    design_role: treatment
+    comparison_reference: TRAVEL_NORMAL
+    changed_factors_ko:
+      - 고객사 배치영역
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 고객사 분산환경에서 이동시간과 적합성 선택의 상충관계를 분석한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - STATIC
+      - MYOPIC
+      - PARTIAL_RS
+      - FULL_RS
+      - PROPOSED
+    paired_comparison: false
+
+  SUITABILITY_LOW:
+    family: "suitability_environment"
+    chapter_section: "5.8"
+    label_ko: "기술자 적합성 낮음"
+    instance_seed_group: "SUITABILITY_LOW"
+    overrides:
+      internal_skill_beta_alpha: 2.8
+      internal_skill_beta_beta: 3.0
+      external_skill_beta_alpha: 2.8
+      external_skill_beta_beta: 3.0
+    run_overrides: {}
+    definition_section: '5.4'
+    analysis_section: "5.8"
+    design_role: treatment
+    comparison_reference: SUITABILITY_MEDIUM
+    changed_factors_ko:
+      - 내부·외부 기술자의 기술역량 베타분포
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 적합 기술자 풀이 부족한 환경의 영향을 분석한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - STATIC
+      - MYOPIC
+      - PARTIAL_RS
+      - FULL_RS
+      - PROPOSED
+    paired_comparison: false
+  SUITABILITY_MEDIUM:
+    family: "suitability_environment"
+    chapter_section: "5.8"
+    label_ko: "기술자 적합성 보통"
+    instance_seed_group: "SUITABILITY_MEDIUM"
+    overrides: {}
+    run_overrides: {}
+    definition_section: '5.4'
+    analysis_section: "5.8"
+    design_role: family_reference
+    comparison_reference: BASE(parameter-equivalent; independent seed group)
+    changed_factors_ko: []
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 기술자 적합성 환경 실험군의 기준수준을 제공한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - STATIC
+      - MYOPIC
+      - PARTIAL_RS
+      - FULL_RS
+      - PROPOSED
+    paired_comparison: false
+  SUITABILITY_HIGH:
+    family: "suitability_environment"
+    chapter_section: "5.8"
+    label_ko: "기술자 적합성 높음"
+    instance_seed_group: "SUITABILITY_HIGH"
+    overrides:
+      internal_skill_beta_alpha: 5.0
+      internal_skill_beta_beta: 1.8
+      external_skill_beta_alpha: 4.5
+      external_skill_beta_beta: 2.0
+    run_overrides: {}
+    definition_section: '5.4'
+    analysis_section: "5.8"
+    design_role: treatment
+    comparison_reference: SUITABILITY_MEDIUM
+    changed_factors_ko:
+      - 내부·외부 기술자의 기술역량 베타분포
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 적합 기술자 풀이 충분한 환경의 영향을 분석한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - STATIC
+      - MYOPIC
+      - PARTIAL_RS
+      - FULL_RS
+      - PROPOSED
+    paired_comparison: false
+
+  SUITABILITY_THRESHOLD_LOW:
+    family: "suitability_threshold"
+    chapter_section: "5.8"
+    label_ko: "최소 적합성 기준 0.55"
+    instance_seed_group: "SUITABILITY_THRESHOLD"
+    overrides:
+      minimum_suitability_score: 0.55
+    run_overrides: {}
+    definition_section: '5.4'
+    analysis_section: "5.8"
+    design_role: paired_treatment
+    comparison_reference: SUITABILITY_THRESHOLD_MEDIUM
+    changed_factors_ko:
+      - 최소 기술자 적합성 기준
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 적합성 기준 완화의 효과를 동일 원자료에서 분석한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - STATIC
+      - MYOPIC
+      - PARTIAL_RS
+      - FULL_RS
+      - PROPOSED
+    paired_comparison: true
+  SUITABILITY_THRESHOLD_MEDIUM:
+    family: "suitability_threshold"
+    chapter_section: "5.8"
+    label_ko: "최소 적합성 기준 0.60"
+    instance_seed_group: "SUITABILITY_THRESHOLD"
+    overrides:
+      minimum_suitability_score: 0.60
+    run_overrides: {}
+    definition_section: '5.4'
+    analysis_section: "5.8"
+    design_role: paired_reference
+    comparison_reference:
+    changed_factors_ko:
+      - 최소 기술자 적합성 기준
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 최소 기술자 적합성 기준 실험의 기준수준을 제공한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - STATIC
+      - MYOPIC
+      - PARTIAL_RS
+      - FULL_RS
+      - PROPOSED
+    paired_comparison: true
+  SUITABILITY_THRESHOLD_HIGH:
+    family: "suitability_threshold"
+    chapter_section: "5.8"
+    label_ko: "최소 적합성 기준 0.65"
+    instance_seed_group: "SUITABILITY_THRESHOLD"
+    overrides:
+      minimum_suitability_score: 0.65
+    run_overrides: {}
+    definition_section: '5.4'
+    analysis_section: "5.8"
+    design_role: paired_treatment
+    comparison_reference: SUITABILITY_THRESHOLD_MEDIUM
+    changed_factors_ko:
+      - 최소 기술자 적합성 기준
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 적합성 기준 강화의 효과를 동일 원자료에서 분석한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - STATIC
+      - MYOPIC
+      - PARTIAL_RS
+      - FULL_RS
+      - PROPOSED
+    paired_comparison: true
+
+  PARTIAL_ACTIVATION_STRESS:
+    family: "activation"
+    chapter_section: "5.9"
+    label_ko: "부분 재스케줄링 활성화 스트레스"
+    instance_seed_group: "PARTIAL_ACTIVATION_STRESS"
+    overrides:
+      n_internal_technicians: 8
+      n_external_technicians: 2
+      emergency_rate_per_day: 0.0
+    run_overrides: {}
+    stress_generation_contract:
+      base_template: CAPACITY_TIGHT
+      regular_duration_hours: 2.0
+      raw_emergency_rate_per_day: 0.0
+      injected_emergency_count: 1
+      arrival_lead_minutes: 10.0
+      response_sla_minutes: 30.0
+      emergency_service_minutes: 60.0
+      emergency_minimum_suitability: 0.95
+      maximum_deterministic_attempts: 10
+      acceptance_condition: PARTIAL_RS feasible and valid with used_partial_rescheduling=true
+    definition_section: '5.4'
+    analysis_section: "5.9"
+    design_role: activation_validation
+    comparison_reference: PROPOSED
+    changed_factors_ko:
+      - 부분 재스케줄링 활성화를 위한 결정론적 긴급작업 충돌
+      - 적용 알고리즘 구성
+    controlled_factors: CAPACITY_TIGHT parameters except the documented stress generation contract.
+    objective_ko: 부분 재스케줄링 분기의 활성화와 해당 단계 제거 시 전체 재스케줄링 승격 효과를 검증한다.
+    expected_emergency_jobs: 1.0
+    applied_algorithms:
+      - PARTIAL_RS
+      - ABL_NO_PARTIAL
+      - PROPOSED
+    paired_comparison: true
+
+  ABL_NO_SUIT_PRIORITY:
+    family: "ablation"
+    chapter_section: "5.9"
+    label_ko: "적합성 탐색 우선순위 제거"
+    instance_seed_group: "BASE"
+    overrides: {}
+    run_overrides:
+      PROPOSED:
+        use_suitability_priority: false
+    definition_section: '5.4'
+    analysis_section: "5.9"
+    design_role: ablation
+    comparison_reference: BASE/PROPOSED
+    changed_factors_ko:
+      - 적합 기술자 수가 적은 제품 및 적합성이 높은 기술자 우선 탐색
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 실행가능성 필터를 유지하면서 적합성 탐색 우선순위의 순수 기여도를 분석한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - PROPOSED
+    paired_comparison: true
+  ABL_NO_INT_H:
+    family: "ablation"
+    chapter_section: "5.9"
+    label_ko: "작업 중단·잔여작업 생성 제거"
+    instance_seed_group: "BASE"
+    overrides: {}
+    run_overrides:
+      PROPOSED:
+        allow_pullout: true
+        allow_interruption: false
+        allow_holdover: false
+    definition_section: '5.4'
+    analysis_section: "5.9"
+    design_role: ablation
+    comparison_reference: BASE/PROPOSED
+    changed_factors_ko:
+      - 작업 중단과 잔여작업 생성; 중단 없는 조건부 차출은 유지
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 작업 중단과 잔여작업 생성 기능의 순수 기여도를 분석한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - PROPOSED
+    paired_comparison: true
+  ABL_NO_STABILITY:
+    family: "ablation"
+    chapter_section: "5.9"
+    label_ko: "안정성 선택기준 제거"
+    instance_seed_group: "BASE"
+    overrides: {}
+    run_overrides:
+      PROPOSED:
+        use_stability_penalty: false
+    definition_section: '5.4'
+    analysis_section: "5.9"
+    design_role: ablation
+    comparison_reference: BASE/PROPOSED
+    changed_factors_ko:
+      - 후보 선택용 목적함수의 일정 변경 패널티
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 일정 안정성 선택기준의 순수 기여도를 분석한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - PROPOSED
+    paired_comparison: true
+  ABL_NO_PARTIAL:
+    family: "ablation"
+    chapter_section: "5.9"
+    label_ko: "부분 재스케줄링 제거"
+    instance_seed_group: "BASE"
+    overrides: {}
+    run_overrides:
+      PROPOSED:
+        allow_partial_rs: false
+    definition_section: '5.4'
+    analysis_section: "5.9"
+    design_role: ablation
+    comparison_reference: BASE/PROPOSED
+    changed_factors_ko:
+      - 부분 재스케줄링 단계
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 부분 재스케줄링 단계의 순수 기여도를 분석한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - PROPOSED
+    paired_comparison: true
+  ABL_NO_FULL:
+    family: "ablation"
+    chapter_section: "5.9"
+    label_ko: "전체 재스케줄링 제거"
+    instance_seed_group: "BASE"
+    overrides: {}
+    run_overrides:
+      PROPOSED:
+        allow_full_rs: false
+
+    definition_section: '5.4'
+    analysis_section: "5.9"
+    design_role: ablation
+    comparison_reference: BASE/PROPOSED
+    changed_factors_ko:
+      - 전체 재스케줄링 단계
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 전체 재스케줄링 단계의 순수 기여도를 분석한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - PROPOSED
+    paired_comparison: true
+  ABL_NO_IMPROVE:
+    family: "ablation"
+    chapter_section: "5.9"
+    label_ko: "개선 연산자 제거"
+    instance_seed_group: "BASE"
+    overrides: {}
+    run_overrides:
+      PROPOSED:
+        allow_improvement: false
+    definition_section: '5.4'
+    analysis_section: "5.9"
+    design_role: ablation
+    comparison_reference: BASE/PROPOSED
+    changed_factors_ko:
+      - 개선 연산자
+    controlled_factors: All non-overridden parameters remain at BASE values.
+    objective_ko: 개선 연산자의 비용 절감 효과와 계산시간 증가를 분석한다.
+    expected_emergency_jobs: 45.0
+    applied_algorithms:
+      - PROPOSED
+    paired_comparison: true
+metrics:
+  primary:
+    - total_cost
+    - emergency_mean_response_hours
+    - emergency_sla_compliance_ratio
+    - schedule_change_ratio
+    - computation_time_seconds
+  cost_components:
+    - travel_cost
+    - regular_tardiness_cost
+    - emergency_response_penalty
+    - overtime_cost
+    - night_work_cost
+    - external_activation_cost
+    - schedule_stability_cost
+    - interruption_cost
+    - holdover_cost
+    - qualification_violation_cost
+    - unserved_emergency_cost
+  operational:
+    - emergency_max_response_hours
+    - emergency_p90_response_hours
+    - regular_tardy_job_count
+    - regular_mean_tardiness_hours
+    - technician_reassignment_count
+    - changed_start_count
+    - interruption_count
+    - holdover_job_count
+    - external_activation_count
+    - travel_distance_km
+    - overtime_hours
+    - night_work_hours
+    - served_emergency_count
+    - unserved_emergency_count
+    - mean_assigned_suitability
+    - suitability_relaxation_count
+    - partial_reschedule_count
+    - full_reschedule_count
+    - full_reschedule_evaluation_count
+    - local_search_improvement_count
+    - cpu_time_seconds
+  validation:
+    - qualification_violation_count
+    - overlap_violation_count
+    - precedence_violation_count
+    - duration_conservation_violation_count
+    - freeze_window_violation_count
+    - negative_time_violation_count
+    - result_valid
+
+  direction_and_constraints:
+    total_cost: lower_is_better
+    emergency_mean_response_hours: lower_is_better
+    emergency_sla_compliance_ratio: higher_is_better
+    schedule_change_ratio: lower_is_better
+    computation_time_seconds: lower_is_better
+    mean_assigned_suitability: higher_is_better
+    qualification_violation_count: must_equal_zero
+    unserved_emergency_count: must_equal_zero
+output_contract:
+  instance_directory_pattern: "instances/{scenario_id}/rep_{replication:03d}"
+  run_directory_pattern: "runs/{scenario_id}/rep_{replication:03d}/{algorithm_id}"
+  required_instance_files:
+    - instance_metadata.json
+    - customers.csv
+    - products.csv
+    - technicians.csv
+    - technician_skills.csv
+    - partner_affiliation.csv
+    - regular_jobs.csv
+    - emergency_jobs.csv
+    - technician_suitability.csv
+    - travel_times.csv
+    - cost_parameters.json
+  required_result_files:
+    - run_manifest.csv
+    - run_metrics.csv
+    - validation_report.csv
+    - summary_by_scenario_algorithm.csv
+    - summary_long.csv
+    - paired_comparison_vs_proposed.csv
+    - checkpoint_summary.csv
+    - convergence_by_replication.csv
+    - convergence_decision.csv
+    - experiment_completion.csv
+
+  metadata_files:
+    - metadata/experiment_metadata.yaml
+    - metadata/data_dictionary.csv
+    - metadata/run_manifest_schema.json
+    - metadata/design_factor_catalog.csv
+    - metadata/simulation_case_plan.csv
+  scenario_catalog_file: metadata/scenario_catalog.csv
+  design_factor_catalog_file: metadata/design_factor_catalog.csv
+  simulation_case_plan_file: metadata/simulation_case_plan.csv
+  checkpoint_semantics: Each checkpoint summarizes replications 1..N cumulatively.
+model_notation_mapping:
+  x_R: "x^R_{c,v,p,w}: 정기점검 작업-기술자 배정"
+  x_E: "x^E_{q,p,w}: 긴급장애 대응 작업-기술자 배정"
+  S_R_F_R: "S^R_{c,v,p}, F^R_{c,v,p}: 정기점검 시작·종료"
+  S_E_F_E: "S^E_{q,p}, F^E_{q,p}: 긴급장애 대응 시작·종료"
+  u: "u_{c,v,p,q}: 정기점검 중단 여부"
+  L: "L_{c,v,p,q}: 잔여작업 시간"
+  z: "z_{c,v,p,q,p',w}: 정기점검 기술자의 긴급장애 차출 연결"
+  e_R_e_H: "e^R, e^H: 날짜별 정기점검·잔여작업 실행"
+  delta_E: "delta^E_{q,w}: 외부 기술자 활성화"
+  theta: "theta: 일정 변경·안정성 비용 활성화"
+  alpha_pw: "alpha_{p,w}: 보안·소속 필수조건을 통과한 기술자의 기술역량 적합도"
+  g_bw: "g_{b,w}: 외부 기술자 w의 협력사 b 소속 여부"
+  tau: "tau_{c,c'}: 고객사 c와 c' 사이의 이동시간"

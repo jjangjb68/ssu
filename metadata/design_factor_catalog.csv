@@ -1,0 +1,27 @@
+scenario_id,family,design_axis,level_id,level_order,level_label_ko,variable_vector_ko,base_or_reference,paired_seed_group,primary_aggregation_scope,simulation_case_role
+BASE,baseline,baseline,reference,0,기준 운영조건,기준 고객·작업·기술자·긴급장애·이동·적합성,BASE,BASE,primary,공통 기준 성능평가
+SCALE_SMALL,scale,problem_scale,small,1,소규모,고객사 10 | 정기작업 75 | 내부 5 | 외부 2 | 긴급률 0.75 | 영역 35km,SCALE_MEDIUM,SCALE_SMALL,primary,규모 민감도
+SCALE_MEDIUM,scale,problem_scale,medium,2,중규모,고객사 20 | 정기작업 150 | 내부 10 | 외부 3 | 긴급률 1.5 | 영역 50km,BASE,SCALE_MEDIUM,primary,규모 기준수준
+SCALE_LARGE,scale,problem_scale,large,3,대규모,고객사 40 | 정기작업 300 | 내부 20 | 외부 6 | 긴급률 3.0 | 영역 75km,SCALE_MEDIUM,SCALE_LARGE,primary,규모 민감도
+EMERGENCY_LOW,emergency_load,emergency_rate,low,1,긴급 저빈도,긴급장애 발생률 0.6,EMERGENCY_MEDIUM,EMERGENCY_LOW,primary,긴급부하 민감도
+EMERGENCY_MEDIUM,emergency_load,emergency_rate,medium,2,긴급 중빈도,긴급장애 발생률 1.5,BASE,EMERGENCY_MEDIUM,primary,긴급부하 기준수준
+EMERGENCY_HIGH,emergency_load,emergency_rate,high,3,긴급 고빈도,긴급장애 발생률 3.0,EMERGENCY_MEDIUM,EMERGENCY_HIGH,primary,긴급부하 민감도
+CAPACITY_TIGHT,technician_capacity,technician_capacity,tight,1,기술자 부족,내부 8 | 외부 2,CAPACITY_BALANCED,CAPACITY_TIGHT,primary,용량 민감도
+CAPACITY_BALANCED,technician_capacity,technician_capacity,balanced,2,기술자 균형,내부 10 | 외부 3,BASE,CAPACITY_BALANCED,primary,용량 기준수준
+CAPACITY_AMPLE,technician_capacity,technician_capacity,ample,3,기술자 여유,내부 14 | 외부 4,CAPACITY_BALANCED,CAPACITY_AMPLE,primary,용량 민감도
+TRAVEL_COMPACT,travel_environment,travel_region,compact,1,고객사 밀집,배치영역 20km,TRAVEL_NORMAL,TRAVEL_COMPACT,primary,이동환경 민감도
+TRAVEL_NORMAL,travel_environment,travel_region,normal,2,고객사 보통,배치영역 50km,BASE,TRAVEL_NORMAL,primary,이동환경 기준수준
+TRAVEL_DISPERSED,travel_environment,travel_region,dispersed,3,고객사 분산,배치영역 90km,TRAVEL_NORMAL,TRAVEL_DISPERSED,primary,이동환경 민감도
+SUITABILITY_LOW,suitability_environment,technician_suitability_environment,low,1,적합성 낮음,기술역량 베타분포 저적합,SUITABILITY_MEDIUM,SUITABILITY_LOW,primary,적합성 환경 민감도
+SUITABILITY_MEDIUM,suitability_environment,technician_suitability_environment,medium,2,적합성 보통,기술역량 베타분포 기준,SUITABILITY_MEDIUM,SUITABILITY_MEDIUM,primary,적합성 환경 기준수준
+SUITABILITY_HIGH,suitability_environment,technician_suitability_environment,high,3,적합성 높음,기술역량 베타분포 고적합,SUITABILITY_MEDIUM,SUITABILITY_HIGH,primary,적합성 환경 민감도
+SUITABILITY_THRESHOLD_LOW,suitability_threshold,minimum_suitability_threshold,low,1,최소 적합성 0.55,minimum_suitability_score 0.55,SUITABILITY_THRESHOLD_MEDIUM,SUITABILITY_THRESHOLD,primary,동일 원자료 임계값 대응비교
+SUITABILITY_THRESHOLD_MEDIUM,suitability_threshold,minimum_suitability_threshold,medium,2,최소 적합성 0.60,minimum_suitability_score 0.60,SUITABILITY_THRESHOLD_MEDIUM,SUITABILITY_THRESHOLD,primary,동일 원자료 임계값 기준
+SUITABILITY_THRESHOLD_HIGH,suitability_threshold,minimum_suitability_threshold,high,3,최소 적합성 0.65,minimum_suitability_score 0.65,SUITABILITY_THRESHOLD_MEDIUM,SUITABILITY_THRESHOLD,primary,동일 원자료 임계값 대응비교
+PARTIAL_ACTIVATION_STRESS,activation,component_activation,partial_rescheduling_stress,1,부분 재스케줄링 활성화,10분 전 긴급도착 | 30분 SLA | 60분 긴급작업 | 충돌 표적 생성,PROPOSED,PARTIAL_ACTIVATION_STRESS,activation,구성요소 경로 검증
+ABL_NO_SUIT_PRIORITY,ablation,component_ablation,no_suitability_priority,1,적합성 우선순위 제거,적합 기술자 우선 탐색 제거,BASE/PROPOSED,BASE,ablation,구성요소 제거실험
+ABL_NO_INT_H,ablation,component_ablation,no_interruption_holdover,2,중단·잔여작업 제거,작업 중단과 잔여작업 생성 제거,BASE/PROPOSED,BASE,ablation,구성요소 제거실험
+ABL_NO_PARTIAL,ablation,component_ablation,no_partial_rescheduling,3,부분 재스케줄링 제거,부분 재스케줄링 단계 제거,BASE/PROPOSED,BASE,ablation,구성요소 제거실험
+ABL_NO_FULL,ablation,component_ablation,no_full_rescheduling,4,전체 재스케줄링 제거,전체 재스케줄링 단계 제거,BASE/PROPOSED,BASE,ablation,구성요소 제거실험
+ABL_NO_IMPROVE,ablation,component_ablation,no_improvement_operator,5,개선 연산자 제거,최초 실행가능 일정 이후 개선 연산자 제거,BASE/PROPOSED,BASE,ablation,구성요소 제거실험
+ABL_NO_STABILITY,ablation,component_ablation,no_stability_penalty,6,안정성 기준 제거,일정 변경 패널티 제거,BASE/PROPOSED,BASE,ablation,구성요소 제거실험

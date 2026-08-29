@@ -1,0 +1,7 @@
+checkpoint_replications,scenario_count,unique_instance_seed_groups,scenario_instance_directories,unique_random_instances,primary_algorithm_runs,ablation_algorithm_runs,activation_algorithm_runs,total_algorithm_runs,cumulative_from_replication_1,large_dataset_threshold_met,analysis_use_ko
+50,26,18,1300,900,4750,300,150,5200,true,false,초기 누적 checkpoint 및 파일럿 결과
+100,26,18,2600,1800,9500,600,300,10400,true,true,1만회 이상 메인 실험 데이터셋 후보
+150,26,18,3900,2700,14250,900,450,15600,true,true,중간 수렴성 checkpoint
+200,26,18,5200,3600,19000,1200,600,20800,true,true,최소 최종판정 반복수
+250,26,18,6500,4500,23750,1500,750,26000,true,true,정밀도 보강 checkpoint
+300,26,18,7800,5400,28500,1800,900,31200,true,true,최대 최종평가 데이터셋
